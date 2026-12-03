@@ -13,8 +13,8 @@
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
 // motor groups
-pros::MotorGroup leftMotors({-2, -4}, pros::MotorGearset::blue);
-pros::MotorGroup rightMotors({9, 10}, pros::MotorGearset::blue);
+pros::MotorGroup leftMotors({-2, 9, 10}, pros::MotorGearset::blue); // 2 is 5.5w
+pros::MotorGroup rightMotors({11, -19, -20}, pros::MotorGearset::blue); // 11 is 5.5w
 
 // collectors
 // pros::Motor FirstCollector(16, pros::MotorGearset::blue);   // front bottom collector
@@ -22,7 +22,7 @@ pros::MotorGroup rightMotors({9, 10}, pros::MotorGearset::blue);
 // pros::Motor ThirdCollector(-11, pros::MotorGearset::blue);   // front top collector
 
 // sensors
-pros::Imu imu(3);
+pros::Imu imu(15);
 
 // pneumatics
 // pros::adi::Pneumatics wing('E', false);
@@ -60,7 +60,8 @@ lemlib::TrackingWheel horizontal(&horizontalEnc, 1.875, 12.5-8.75);
 lemlib::TrackingWheel vertical(&verticalEnc, 1.875, (15.75/2)-13);
 
 // odom sensors
-lemlib::OdomSensors sensors(&vertical, nullptr, &horizontal, nullptr, &imu);
+//lemlib::OdomSensors sensors(&vertical, nullptr, &horizontal, nullptr, &imu);
+lemlib::OdomSensors sensors(nullptr, nullptr, nullptr, nullptr, &imu);
 
 // drive curves
 lemlib::ExpoDriveCurve throttleCurve(3, 10, 1.019);
