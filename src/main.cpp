@@ -8,6 +8,12 @@
 #include "pros/rtos.hpp"
 #include <cmath>
 
+//----------Permanent Variable Declarations----------//
+const int movementTime = 1500;
+const int targetinches = 14; //Target height for the cascade lift in inches
+const int firstPinHeight = 10;
+//--------------------------------------------------//
+
 // ----------- INIT PORTS FOR ROBOT MODULES ----------- //
 // drivetrain port constants (negative = reversed)
 constexpr int LDT_MOTOR_F = -2; // left front drive motor
@@ -25,6 +31,10 @@ constexpr int THIRD_COLLECTOR_PORT = -11; // front top collector (reversed)
 // CASCADE LIFT MOTORS CHECK LIFT PORTS, MOTOR COLOR, AND IF THEY ARE REVERSED OR NOT. (CHECK)
 constexpr int LIFT_MOTOR_L_PORT = -8;     // left cascade lift motor (reversed)
 constexpr int LIFT_MOTOR_R_PORT = 17;      // right cascade lift motor
+
+// claw port constants (CHECK PORTS)
+// constexpr int CLAW_MOTOR_PORT = 15;             // claw motor (check port)
+// constexpr int CLAW_ORIENTATION_MOTOR_PORT = 14; // claw orientation motor (check port)
 
 // sensor port constants
 constexpr int IMU_PORT = 10;            // inertial sensor
@@ -45,6 +55,9 @@ pros::Motor ThirdCollector(THIRD_COLLECTOR_PORT, pros::MotorGearset::blue);  // 
 // cascade lift 
 pros::MotorGroup cascadeLiftMotors({LIFT_MOTOR_L_PORT, LIFT_MOTOR_R_PORT}, pros::MotorGearset::green);
 
+// claw
+// pros::Motor claw(CLAW_MOTOR_PORT, pros::MotorGearset::blue); // Assuming port 15 for the claw motor
+// pros::Motor clawOrientationMotor(CLAW_ORIENTATION_MOTOR_PORT, pros::MotorGearset::blue); // Assuming port 14 for the claw orientation motor
 
 // sensors
 pros::Imu imu(IMU_PORT);
@@ -104,13 +117,23 @@ lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors
 constexpr int side = 1; // 1 = right, -1 = left
 //CHECK LIFT DEGREES PER INCH VALUE FOR YOUR ROBOT. THIS IS THE NUMBER OF MOTOR DEGREES PER 1 INCH OF LIFT TRAVEL. IT IS USED TO CONVERT INCHES TO MOTOR DEGREES FOR THE CASCADE LIFT. (CHECK)
 constexpr double LIFT_DEG_PER_INCH = 45.0; // distance scale factor: motor degrees per 1 inch of lift travel
-constexpr int TUNING_MODE = 1; // 0 = normal auton, 1 = 90-deg angular PID test, 2 = 1-mat (24 in) linear PID tape test
 
 // -------------------- HELPER FUNCTIONS -------------------- //
 /* Moves the cascade lift to a target height in inches during autonomous */
 void cascadeLift(double targetInches, int velocityRPM = 200) {
     double targetDegrees = targetInches * LIFT_DEG_PER_INCH;
     cascadeLiftMotors.move_absolute(targetDegrees, velocityRPM);
+}
+
+/* Opens or closes the claw to a target encoder position */
+void clawMovement(bool open) {
+    // const int CLAW_OPEN_POSITION = 100; // Adjust this value based on your claw's open position
+    // const int CLAW_CLOSED_POSITION = 70; // Adjust this value based on your claw's closed position
+    // if (open) {
+    //     claw.move_absolute(CLAW_OPEN_POSITION, 100); // Move to open position at 100 RPM
+    // } else {
+    //     claw.move_absolute(CLAW_CLOSED_POSITION, 100); // Move to closed position at 100 RPM
+    // }
 }
 
 // -------------------- PROS Callbacks -------------------- //
@@ -158,17 +181,34 @@ void competition_initialize() {}
 
 /* Code that runs during autonomous period */
 void autonomous() {
-chassis.setPose(0, 0, 0);
+    chassis.setPose(0, 0, 0); // reset the robot's position to (0, 0) with a heading of 0 degrees
 
-    if (TUNING_MODE == 1) {
-        // angular PID test: 90 degree clockwise turn (tune this FIRST before linear PID)
-        chassis.turnToHeading(90, 4000);
-        chassis.waitUntilDone();
-    } else if (TUNING_MODE == 2) {
-        // linear PID test: drive forward 1 VEX mat (24 inches) between two pieces of tape
-        chassis.moveToPoint(0, 24, 4000);
-        chassis.waitUntilDone();
-    }
+    //----------------Autonomous Stage 1-----------------//
+    chassis.moveToPose(9, 5.7, -90, movementTime, {.maxSpeed = 127}, true); //Turn and move to point (9, 5.7) within halfRotationTime ms
+    chassis.waitUntilDone(); //Wait until the robot has finished turning
+    clawMovement(true); //Open the claw
+    chassis.waitUntilDone(); //Wait until the claw has finished opening
+    clawMovement(false); //Close the claw
+    chassis.waitUntilDone(); //Wait until the claw has finished closing
+    cascadeLift(targetinches, 200); //Lift the cascade lift to the target height at 200 RPM
+    chassis.moveToPose(97, 29, -90, movementTime, {.maxSpeed = 127}, true); //Turn and move to point (97, 29) within halfRotationTime ms
+    chassis.waitUntilDone(); //Wait until the robot has finished turning and moving lift
+    cascadeLift(firstPinHeight, 200); //Lower the cascade lift back to the first pin height at 200 RPM
+    clawMovement(true); //Open the claw to release the object
+    chassis.waitUntilDone(); //Wait until the claw has finished opening
+    cascadeLift(0, 200); //Lower the cascade lift back to the starting position at 200 RPM
+
+    //----------------Autonomous Stage 2-----------------//
+    chassis.moveToPose(-12, 0.75, 90, movementTime, {.maxSpeed = 127}, true); //Turn and move to point (-12, 0.75) within movementTime ms
+    chassis.waitUntilDone(); //Wait until the robot has finished turning
+    clawMovement(false); //Close the claw to prepare for picking up another object
+    chassis.waitUntilDone(); //Wait until the claw has finished closing
+    cascadeLift(targetinches + 3.3, 200); //Lift the cascade lift to the target height at 200 RPM
+    chassis.moveToPose(-12, 11.7, 180, movementTime, {.maxSpeed = 127}, true); //Turn and move to point (-12, 11.7) within movementTime ms
+    chassis.waitUntilDone(); //Wait until the robot has finished lifting and moving
+    clawMovement(true); //Open the claw to release the object
+    chassis.waitUntilDone(); //Wait until the claw has finished opening
+
 }
 
 // -------------------- Driver Control -------------------- //
@@ -200,6 +240,19 @@ void opcontrol() {
             SecondCollector.move(0);
             ThirdCollector.move(0); 
         }
+        // claw controls
+        // if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
+        //     clawMovement(true);
+        // } else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
+        //     clawMovement(false);
+        // }
+        // if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_X)) {
+        //     clawOrientationMotor.move(127);
+        // } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
+        //     clawOrientationMotor.move(-127);
+        // } else {
+        //     clawOrientationMotor.brake();
+        // }
         // cascade lift controls
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP)) {
             cascadeLiftMotors.move(127);
