@@ -161,14 +161,14 @@ void autonomous() {
     chassis.setPose(0, 0, 0); // reset the robot's position to (0, 0) with a heading of 0 degrees
 
     //----------------Autonomous Stage 1-----------------//
-    chassis.moveToPose(9, 5.7, -90, movementTime, {.maxSpeed = 127}, true); 
+    chassis.moveToPose(9, 5.7, -90, movementTime); 
     chassis.waitUntilDone(); 
     clawMovement(true);
     chassis.waitUntilDone(); 
     clawMovement(false); 
     chassis.waitUntilDone();
     cascadeLift(targetinches, 200); 
-    chassis.moveToPose(97, 29, -90, movementTime, {.maxSpeed = 127}, true); 
+    chassis.moveToPose(97, 29, -90, movementTime); 
     chassis.waitUntilDone(); 
     cascadeLift(firstPinHeight, 200); 
     clawMovement(true); 
@@ -176,12 +176,12 @@ void autonomous() {
     cascadeLift(0, 200); 
 
     //----------------Autonomous Stage 2-----------------//
-    chassis.moveToPose(-12, 0.75, 90, movementTime, {.maxSpeed = 127}, true); 
+    chassis.moveToPose(-12, 0.75, 90, movementTime); 
     chassis.waitUntilDone(); 
     clawMovement(false); 
     chassis.waitUntilDone(); 
     cascadeLift(targetinches + 3.3, 200); 
-    chassis.moveToPose(-12, 11.7, 180, movementTime, {.maxSpeed = 127}, true); 
+    chassis.moveToPose(-12, 11.7, 180, movementTime); 
     chassis.waitUntilDone(); 
     clawMovement(true); 
     chassis.waitUntilDone(); 
