@@ -105,9 +105,9 @@ constexpr int CLAW_CLOSED_POSITION = 70; // adjust this value based on your claw
 
 void clawMovement(bool open) {
     if (open) {
-        claw.move_absolute(CLAW_OPEN_POSITION, 100); // Move to open position at 100 RPM
+        claw.move_absolute(CLAW_OPEN_POSITION, 100);
     } else {
-        claw.move_absolute(CLAW_CLOSED_POSITION, 100); // Move to closed position at 100 RPM
+        claw.move_absolute(CLAW_CLOSED_POSITION, 100);
     }
 }
 
