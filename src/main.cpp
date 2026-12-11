@@ -6,56 +6,70 @@
 #include "pros/rtos.hpp"
 #include <cmath>
 
-//----------Permanent Variable Declarations----------//
-const int movementTime = 1500;
-const int targetinches = 14; //Target height for the cascade lift in inches
-const int firstPinHeight = 10;
-//--------------------------------------------------//
+// PORTS
+const std::initializer_list<std::int8_t> lMotorPorts = {
+    -2, 4, -6
+};
+const std::initializer_list<std::int8_t> rMotorPorts = {
+    3, 5, -7
+};
+const std::initializer_list<std::int8_t> liftPorts =  {
+    -8, 9
+};
 
+constexpr int clawPort = 15;
+constexpr int clawOrtPort = 14;
+constexpr char lShiftPort = 'E';
+constexpr char rShiftPort = 'G';
 
-// ----------- INIT PORTS FOR ROBOT MODULES ----------- //
+// Config
+constexpr int movementTime = 1500;
+constexpr int targetinches = 14;
+constexpr int firstPinHeight = 10;
+
+// --------- INIT PORTS FOR ROBOT MODULES --------- //
 // controller
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
-// motor groups
-pros::MotorGroup leftMotors({-2, 4, -6}, pros::MotorGearset::blue);
-pros::MotorGroup rightMotors({3, 5, -7}, pros::MotorGearset::blue);
-pros::MotorGroup cascadeLiftMotors({-8, 9}, pros::MotorGearset::green);
-pros::Motor claw(15, pros::MotorGearset::blue); // Assuming port 15 for the claw motor
-pros::Motor clawOrientationMotor(14, pros::MotorGearset::blue); // Assuming port 14 for the claw orientation motor
-
-// collectors
-// pros::Motor FirstCollector(16, pros::MotorGearset::blue);   // front bottom collector
-// pros::Motor SecondCollector(12, pros::MotorGearset::blue);  // back collector
-// pros::Motor ThirdCollector(-11, pros::MotorGearset::blue);   // front top collector
+// motors
+pros::MotorGroup leftMotors(lMotorPorts, pros::MotorGearset::blue);
+pros::MotorGroup rightMotors(rMotorPorts, pros::MotorGearset::blue);
+pros::MotorGroup cascadeLiftMotors(liftPorts, pros::MotorGearset::green);
+pros::Motor claw(clawPort, pros::MotorGearset::blue); // assuming port 15 for the claw motor
+pros::Motor clawOrientationMotor(clawOrtPort, pros::MotorGearset::blue); // assuming port 14 for the claw orientation motor
 
 // pneumatics
-// pros::adi::Pneumatics wing('E', false);
-// pros::adi::Pneumatics feeder('G', false);
-// pros::adi::Pneumatics stopper('H', false);
+pros::adi::Pneumatics lShift(lShiftPort, false);
+pros::adi::Pneumatics rShift(rShiftPort, false);
 
 // drivetrain settings
-lemlib::Drivetrain drivetrain(&leftMotors, &rightMotors, 12.5, lemlib::Omniwheel::NEW_275, 450, 2);
-// controllers
-lemlib::ControllerSettings linearController(11, // proportional gain (kP)
-                                              0, // integral gain (kI)
-                                              44, // derivative gain (kD)
-                                              3, // anti windup
-                                              1, // small error range, in inches
-                                              100, // small error range timeout, in milliseconds
-                                              3, // large error range, in inches
-                                              500, // large error range timeout, in milliseconds
-                                              20 // maximum acceleration (slew)
+lemlib::Drivetrain drivetrain(
+    &leftMotors, &rightMotors, 12.5, 
+    lemlib::Omniwheel::NEW_275, 450, 2
 );
-lemlib::ControllerSettings angularController(3, // proportional gain (kP) 3
-                                              0, // integral gain (kI)
-                                              10, // derivative gain (kD) 10
-                                              3, // anti windup
-                                              1, // small error range, in degrees
-                                              100, // small error range timeout, in milliseconds
-                                              3, // large error range, in degrees
-                                              500, // large error range timeout, in milliseconds
-                                              0 // maximum acceleration (slew)
+
+// controllers
+lemlib::ControllerSettings linearController(
+    11, // proportional gain (kP)
+    0, // integral gain (kI)
+    44, // derivative gain (kD)
+    3, // anti windup
+    1, // small error range, in inches
+    100, // small error range timeout, in milliseconds
+    3, // large error range, in inches
+    500, // large error range timeout, in milliseconds
+    20 // maximum acceleration (slew)
+);
+lemlib::ControllerSettings angularController(
+    3, // proportional gain (kP) 3
+    0, // integral gain (kI)
+    10, // derivative gain (kD) 10
+    3, // anti windup
+    1, // small error range, in degrees
+    100, // small error range timeout, in milliseconds
+    3, // large error range, in degrees
+    500, // large error range timeout, in milliseconds
+    0 // maximum acceleration (slew)
 );
 
 // sensors
@@ -75,23 +89,28 @@ lemlib::ExpoDriveCurve throttleCurve(3, 10, 1.019);
 lemlib::ExpoDriveCurve steerCurve(3, 10, 1.019);
 
 // chassis
-lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors, &throttleCurve, &steerCurve);
+lemlib::Chassis chassis(
+    drivetrain, linearController, angularController,
+    sensors, &throttleCurve, &steerCurve
+);
 
 
 // -------------------- QUICK CONFIGURATION -------------------- //
 constexpr int side = 1; // 1 = right, -1 = left
 
-//-------------------- ROBOT FUNCTION CREATION --------------------//
+// -------------------- Lift -------------------- //
+constexpr double LIFT_DEG_PER_INCH = 45.0; // distance scale factor: motor degrees per 1 inch of lift travel
 
 void cascadeLift(double targetInches, int velocityRPM = 200) {
-    constexpr double LIFT_DEG_PER_INCH = 45.0; // distance scale factor: motor degrees per 1 inch of lift travel
-    double targetDegrees = targetInches * LIFT_DEG_PER_INCH;
+    const double targetDegrees = targetInches * LIFT_DEG_PER_INCH;
     cascadeLiftMotors.move_absolute(targetDegrees, velocityRPM);
 }
 
-void clawMovement(bool open){
-    const int CLAW_OPEN_POSITION = 100; // Adjust this value based on your claw's open position
-    const int CLAW_CLOSED_POSITION = 70; // Adjust this value based on your claw's closed position
+//  -------------------- Claw -------------------- //
+constexpr int CLAW_OPEN_POSITION = 100; // adjust this value based on your claw's open position
+constexpr int CLAW_CLOSED_POSITION = 70; // adjust this value based on your claw's closed position
+
+void clawMovement(bool open) {
     if (open) {
         claw.move_absolute(CLAW_OPEN_POSITION, 100); // Move to open position at 100 RPM
     } else {
@@ -100,8 +119,9 @@ void clawMovement(bool open){
 }
 
 // -------------------- PROS Callbacks -------------------- //
-/* Init code upon program being run */
 bool logDebug = false;
+
+/* Init code upon program being run */
 void initialize() {
     pros::lcd::initialize();
     chassis.calibrate();
@@ -131,9 +151,7 @@ void initialize() {
 }
 
 /* Match end robot state */
-void disabled() {
-
-}
+void disabled() {}
 
 /* Init code that only runs in competition mode */
 void competition_initialize() {}
