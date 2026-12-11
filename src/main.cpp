@@ -7,15 +7,9 @@
 #include <cmath>
 
 // PORTS
-const std::initializer_list<std::int8_t> lMotorPorts = {
-    -2, 4, -6
-};
-const std::initializer_list<std::int8_t> rMotorPorts = {
-    3, 5, -7
-};
-const std::initializer_list<std::int8_t> liftPorts =  {
-    -8, 9
-};
+const std::initializer_list<std::int8_t> lMotorPorts = {-2, 4, -6};
+const std::initializer_list<std::int8_t> rMotorPorts = {3, 5, -7};
+const std::initializer_list<std::int8_t> liftPorts =  {-8, 9};
 
 constexpr int clawPort = 15;
 constexpr int clawOrtPort = 14;
