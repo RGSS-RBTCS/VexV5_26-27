@@ -102,12 +102,13 @@ void cascadeLift(double targetInches, int velocityRPM = 200) {
 //  -------------------- Claw -------------------- //
 constexpr int CLAW_OPEN_POSITION = 100; // adjust this value based on your claw's open position
 constexpr int CLAW_CLOSED_POSITION = 70; // adjust this value based on your claw's closed position
+constexpr int claw_rpm = 200;
 
 void clawMovement(bool open) {
     if (open) {
-        claw.move_absolute(CLAW_OPEN_POSITION, 100);
+        claw.move_absolute(CLAW_OPEN_POSITION, claw_rpm);
     } else {
-        claw.move_absolute(CLAW_CLOSED_POSITION, 100);
+        claw.move_absolute(CLAW_CLOSED_POSITION, claw_rpm);
     }
 }
 
