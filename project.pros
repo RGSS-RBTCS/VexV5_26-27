@@ -637,7 +637,7 @@
     "upload_options": {
       "slot": 1,
       "description": "26-27 Vex V5 Override ",
-      "icon": "clawbot"
+      "icon": "X"
     },
     "use_early_access": false
   }

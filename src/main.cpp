@@ -9,7 +9,7 @@
 // PORTS
 const std::initializer_list<std::int8_t> lMotorPorts = {-2, 4, -6};
 const std::initializer_list<std::int8_t> rMotorPorts = {3, 5, -7};
-const std::initializer_list<std::int8_t> liftPorts =  {-8, 9};
+const std::initializer_list<std::int8_t> liftPorts =  {8, 10};
 
 constexpr int clawPort = 15;
 constexpr int clawOrtPort = 14;
@@ -30,7 +30,7 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 // motors
 pros::MotorGroup leftMotors(lMotorPorts, pros::MotorGearset::blue);
 pros::MotorGroup rightMotors(rMotorPorts, pros::MotorGearset::blue);
-pros::MotorGroup cascadeLiftMotors(liftPorts, pros::MotorGearset::green);
+pros::MotorGroup cascadeLiftMotors(liftPorts, pros::MotorGearset::blue);
 
 pros::Motor clawOrientationMotor(clawOrtPort, pros::MotorGearset::blue); // assuming port 14 for the claw orientation motor
 // collectors
@@ -111,9 +111,6 @@ void cascadeLift(double targetInches, int velocityRPM = 200) {
 }
 
 //  -------------------- Claw -------------------- //
-constexpr int CLAW_OPEN_POSITION = 100; // adjust this value based on your claw's open position
-constexpr int CLAW_CLOSED_POSITION = 70; // adjust this value based on your claw's closed position
-constexpr int claw_rpm = 200;
 
 void clawMovement(bool open) {
     if (open) {
@@ -206,6 +203,7 @@ void opcontrol() {
     while (true) {
         int leftY = modifier*controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
         int rightX = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
+        
         chassis.arcade(leftY, rightX);
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
@@ -234,6 +232,7 @@ void opcontrol() {
         } else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
             clawMovement(false);
         }
+        
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_X)) {
             clawOrientationMotor.move(127);
         } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
