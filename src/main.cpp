@@ -15,6 +15,9 @@ constexpr int clawPort = 15;
 constexpr int clawOrtPort = 14;
 constexpr char lShiftPort = 'E';
 constexpr char rShiftPort = 'G';
+constexpr int firstCollectorPort = 16;
+constexpr int secondCollectorPort = 12;
+constexpr int thirdCollectorPort = -11;
 
 // Config
 constexpr int targetinches = 14;
@@ -30,6 +33,10 @@ pros::MotorGroup rightMotors(rMotorPorts, pros::MotorGearset::blue);
 pros::MotorGroup cascadeLiftMotors(liftPorts, pros::MotorGearset::green);
 pros::Motor claw(clawPort, pros::MotorGearset::blue); // assuming port 15 for the claw motor
 pros::Motor clawOrientationMotor(clawOrtPort, pros::MotorGearset::blue); // assuming port 14 for the claw orientation motor
+// collectors
+pros::Motor FirstCollector(firstCollectorPort, pros::MotorGearset::blue);
+pros::Motor SecondCollector(secondCollectorPort, pros::MotorGearset::blue);
+pros::Motor ThirdCollector(thirdCollectorPort, pros::MotorGearset::blue);
 
 // pneumatics
 pros::adi::Pneumatics lShift(lShiftPort, false);
@@ -120,6 +127,10 @@ void initialize() {
     pros::lcd::initialize();
     chassis.calibrate();
 
+    // hold cascade lift
+    cascadeLiftMotors.set_brake_mode_all(pros::MotorBrake::hold);
+    cascadeLiftMotors.tare_position_all();
+
     // IMPORTANT: make tasks static so they don't get destroyed when initialize() returns
     static pros::Task screenTask([] {
         while (true) {
@@ -196,6 +207,56 @@ void opcontrol() {
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
             driveDirection = !driveDirection;
             modifier = driveDirection ? 1 : -1;
+        }
+
+        // collector controls
+        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
+            FirstCollector.move(127);
+            SecondCollector.move(127);
+            ThirdCollector.move(127);
+        } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
+            FirstCollector.move(-127);
+            SecondCollector.move(-127);
+            ThirdCollector.move(-127);
+        } else {
+            FirstCollector.move(0);
+            SecondCollector.move(0);
+            ThirdCollector.move(0);
+        }
+
+        // claw controls
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
+            clawMovement(true);
+        } else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
+            clawMovement(false);
+        }
+        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_X)) {
+            clawOrientationMotor.move(127);
+        } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
+            clawOrientationMotor.move(-127);
+        } else {
+            clawOrientationMotor.brake();
+        }
+
+        // cascade lift controls
+        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP)) {
+            cascadeLiftMotors.move(127);
+        } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN)) {
+            cascadeLiftMotors.move(-127);
+        } else {
+            cascadeLiftMotors.brake();
+        }
+
+        // manual PID tests
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
+            chassis.setPose(0, 0, 0);
+            chassis.turnToHeading(90, 4000);
+            chassis.waitUntilDone();
+        }
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+            chassis.setPose(0, 0, 0);
+            chassis.moveToPoint(0, 24, 4000);
+            chassis.waitUntilDone();
         }
 
         pros::delay(25);
