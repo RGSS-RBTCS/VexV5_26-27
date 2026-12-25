@@ -31,7 +31,7 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::MotorGroup leftMotors(lMotorPorts, pros::MotorGearset::blue);
 pros::MotorGroup rightMotors(rMotorPorts, pros::MotorGearset::blue);
 pros::MotorGroup cascadeLiftMotors(liftPorts, pros::MotorGearset::green);
-pros::Motor claw(clawPort, pros::MotorGearset::blue); // assuming port 15 for the claw motor
+
 pros::Motor clawOrientationMotor(clawOrtPort, pros::MotorGearset::blue); // assuming port 14 for the claw orientation motor
 // collectors
 pros::Motor FirstCollector(firstCollectorPort, pros::MotorGearset::blue);
@@ -39,13 +39,17 @@ pros::Motor SecondCollector(secondCollectorPort, pros::MotorGearset::blue);
 pros::Motor ThirdCollector(thirdCollectorPort, pros::MotorGearset::blue);
 
 // pneumatics
-pros::adi::Pneumatics lShift(lShiftPort, false);
-pros::adi::Pneumatics rShift(rShiftPort, false);
+/* 
+    pros::adi::Pneumatics lShift(lShiftPort, false);
+    pros::adi::Pneumatics rShift(rShiftPort, false);
+*/ 
+
+pros::adi::Pneumatics claw(clawPort, false);
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(
     &leftMotors, &rightMotors, 12.5, 
-    lemlib::Omniwheel::NEW_275, 450, 2
+    lemlib::Omniwheel::NEW_4, 450, 2
 );
 
 // controllers
@@ -113,9 +117,9 @@ constexpr int claw_rpm = 200;
 
 void clawMovement(bool open) {
     if (open) {
-        claw.move_absolute(CLAW_OPEN_POSITION, claw_rpm);
+        claw.extend();
     } else {
-        claw.move_absolute(CLAW_CLOSED_POSITION, claw_rpm);
+        claw.retract();
     }
 }
 
