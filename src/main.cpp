@@ -13,8 +13,6 @@ const std::initializer_list<std::int8_t> liftPorts =  {8, 10};
 
 constexpr int clawPort = 15;
 constexpr int clawOrtPort = 14;
-constexpr char lShiftPort = 'E';
-constexpr char rShiftPort = 'G';
 constexpr int firstCollectorPort = 16;
 constexpr int secondCollectorPort = 12;
 constexpr int thirdCollectorPort = -11;
@@ -37,12 +35,6 @@ pros::Motor clawOrientationMotor(clawOrtPort, pros::MotorGearset::blue); // assu
 pros::Motor FirstCollector(firstCollectorPort, pros::MotorGearset::blue);
 pros::Motor SecondCollector(secondCollectorPort, pros::MotorGearset::blue);
 pros::Motor ThirdCollector(thirdCollectorPort, pros::MotorGearset::blue);
-
-// pneumatics
-/* 
-    pros::adi::Pneumatics lShift(lShiftPort, false);
-    pros::adi::Pneumatics rShift(rShiftPort, false);
-*/ 
 
 pros::adi::Pneumatics claw(clawPort, false);
 
