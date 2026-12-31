@@ -242,18 +242,6 @@ void opcontrol() {
             cascadeLiftMotors.brake();
         }
 
-        // manual PID tests
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
-            chassis.setPose(0, 0, 0);
-            chassis.turnToHeading(90, 4000);
-            chassis.waitUntilDone();
-        }
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-            chassis.setPose(0, 0, 0);
-            chassis.moveToPoint(0, 24, 4000);
-            chassis.waitUntilDone();
-        }
-
         pros::delay(25);
     }
 }
